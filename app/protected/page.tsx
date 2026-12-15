@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { ReviewDashboard } from "@/components/review-dashboard";
 
@@ -14,7 +15,7 @@ function ReviewerAccessRequired() {
   );
 }
 
-export default async function ProtectedPage() {
+async function ProtectedContent() {
   const supabase = await createClient();
   const { data, error } = await supabase.auth.getClaims();
   if (error || !data?.claims) redirect("/auth/login");
@@ -26,4 +27,20 @@ export default async function ProtectedPage() {
 
   if (role !== "developer") return <ReviewerAccessRequired />;
   return <ReviewDashboard />;
+}
+
+function ProtectedLoading() {
+  return (
+    <div className="mx-auto max-w-7xl rounded-2xl border border-slate-200 bg-white p-8 text-sm font-medium text-slate-600 shadow-sm" role="status">
+      Checking reviewer access…
+    </div>
+  );
+}
+
+export default function ProtectedPage() {
+  return (
+    <Suspense fallback={<ProtectedLoading />}>
+      <ProtectedContent />
+    </Suspense>
+  );
 }

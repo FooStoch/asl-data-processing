@@ -1,13 +1,9 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
 
-export default async function Home() {
-  const supabase = await createClient();
-  const { data } = await supabase.auth.getClaims();
-
-  if (data?.claims) redirect("/protected");
-
+function LandingPage() {
   return (
     <main className="relative flex min-h-screen flex-col overflow-hidden bg-slate-950 text-white">
       <div aria-hidden="true" className="pointer-events-none absolute -right-40 -top-40 size-[34rem] rounded-full bg-indigo-500/20 blur-3xl" />
@@ -82,5 +78,29 @@ export default async function Home() {
         <span>Private review workspace</span>
       </footer>
     </main>
+  );
+}
+
+async function HomeContent() {
+  const supabase = await createClient();
+  const { data } = await supabase.auth.getClaims();
+
+  if (data?.claims) redirect("/protected");
+  return <LandingPage />;
+}
+
+function HomeLoading() {
+  return (
+    <main className="flex min-h-screen items-center justify-center bg-slate-950 text-sm font-medium text-slate-300">
+      <p role="status">Preparing the review workspace…</p>
+    </main>
+  );
+}
+
+export default function Home() {
+  return (
+    <Suspense fallback={<HomeLoading />}>
+      <HomeContent />
+    </Suspense>
   );
 }
