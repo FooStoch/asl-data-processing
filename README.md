@@ -1,110 +1,61 @@
-<a href="https://demo-nextjs-with-supabase.vercel.app/">
-  <img alt="Next.js and Supabase Starter Kit - the fastest way to build apps with Next.js and Supabase" src="https://demo-nextjs-with-supabase.vercel.app/opengraph-image.png">
-  <h1 align="center">Next.js and Supabase Starter Kit</h1>
-</a>
+# ASL Data Processing
 
-<p align="center">
- The fastest way to build apps with Next.js and Supabase
-</p>
+The developer review website for ASL recordings. It uses the same Supabase Auth project as `asl-data-collection`, reads pending recording metadata and private video/landmark files, and changes only the `approved` field when a reviewer makes a decision.
 
-<p align="center">
-  <a href="#features"><strong>Features</strong></a> ·
-  <a href="#demo"><strong>Demo</strong></a> ·
-  <a href="#deploy-to-vercel"><strong>Deploy to Vercel</strong></a> ·
-  <a href="#clone-and-run-locally"><strong>Clone and run locally</strong></a> ·
-  <a href="#feedback-and-issues"><strong>Feedback and issues</strong></a>
-  <a href="#more-supabase-examples"><strong>More Examples</strong></a>
-</p>
-<br/>
+## Supabase setup
 
-## Features
-
-- Works across the entire [Next.js](https://nextjs.org) stack
-  - App Router
-  - Pages Router
-  - Proxy
-  - Client
-  - Server
-  - It just works!
-- supabase-ssr. A package to configure Supabase Auth to use cookies
-- Password-based authentication block installed via the [Supabase UI Library](https://supabase.com/ui/docs/nextjs/password-based-auth)
-- Styling with [Tailwind CSS](https://tailwindcss.com)
-- Components with [shadcn/ui](https://ui.shadcn.com/)
-- Optional deployment with [Supabase Vercel Integration and Vercel deploy](#deploy-your-own)
-  - Environment variables automatically assigned to Vercel project
-
-## Demo
-
-You can view a fully working demo at [demo-nextjs-with-supabase.vercel.app](https://demo-nextjs-with-supabase.vercel.app/).
-
-## Deploy to Vercel
-
-Vercel deployment will guide you through creating a Supabase account and project.
-
-After installation of the Supabase integration, all relevant environment variables will be assigned to the project so the deployment is fully functioning.
-
-[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fvercel%2Fnext.js%2Ftree%2Fcanary%2Fexamples%2Fwith-supabase&project-name=nextjs-with-supabase&repository-name=nextjs-with-supabase&demo-title=nextjs-with-supabase&demo-description=This+starter+configures+Supabase+Auth+to+use+cookies%2C+making+the+user%27s+session+available+throughout+the+entire+Next.js+app+-+Client+Components%2C+Server+Components%2C+Route+Handlers%2C+Server+Actions+and+Middleware.&demo-url=https%3A%2F%2Fdemo-nextjs-with-supabase.vercel.app%2F&external-id=https%3A%2F%2Fgithub.com%2Fvercel%2Fnext.js%2Ftree%2Fcanary%2Fexamples%2Fwith-supabase&demo-image=https%3A%2F%2Fdemo-nextjs-with-supabase.vercel.app%2Fopengraph-image.png)
-
-The above will also clone the Starter kit to your GitHub, you can clone that locally and develop locally.
-
-If you wish to just develop locally and not deploy to Vercel, [follow the steps below](#clone-and-run-locally).
-
-## Clone and run locally
-
-1. You'll first need a Supabase project which can be made [via the Supabase dashboard](https://database.new)
-
-2. Create a Next.js app using the Supabase Starter template npx command
-
-   ```bash
-   npx create-next-app --example with-supabase with-supabase-app
-   ```
-
-   ```bash
-   yarn create next-app --example with-supabase with-supabase-app
-   ```
-
-   ```bash
-   pnpm create next-app --example with-supabase with-supabase-app
-   ```
-
-3. Use `cd` to change into the app's directory
-
-   ```bash
-   cd with-supabase-app
-   ```
-
-4. Rename `.env.example` to `.env.local` and update the following:
+Set these environment variables in the local `.env.local` and in the Vercel project settings:
 
 ```env
-NEXT_PUBLIC_SUPABASE_URL=[INSERT SUPABASE PROJECT URL]
-NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=[INSERT SUPABASE PROJECT API PUBLISHABLE OR ANON KEY]
+NEXT_PUBLIC_SUPABASE_URL=https://eruwvwendopnqtvssama.supabase.co
+NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=<the project's publishable key>
 ```
 
-> [!NOTE]
-> This example uses `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, which refers to Supabase's new **publishable** key format.
-> Both legacy **anon** keys and new **publishable** keys can be used with this variable name during the transition period. Supabase's dashboard may show `NEXT_PUBLIC_SUPABASE_ANON_KEY`; its value can be used in this example.
-> See the [full announcement](https://github.com/orgs/supabase/discussions/29260) for more information.
+Run [`supabase/review-policies.sql`](supabase/review-policies.sql) in the Supabase SQL Editor as the project owner. It adds reviewer-only read policies for `public."ASL recordings"` and the `ASL videos` and `MediaPipe landmarks` buckets. It also limits authenticated database updates to the `approved` column and makes those two buckets private. The existing signer insert and upload policies are left in place.
 
-Both `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` can be found in [your Supabase project's API settings](https://supabase.com/dashboard/project/_?showConnect=true)
+In Supabase **Authentication → URL Configuration → Redirect URLs**, allow these callback paths so confirmation and password reset emails can return to this app:
 
-5. You can now run the Next.js local development server:
+```text
+https://asl-data-processing.vercel.app/protected
+https://asl-data-processing.vercel.app/auth/update-password
+http://localhost:3000/protected
+http://localhost:3000/auth/update-password
+```
 
-   ```bash
-   npm run dev
-   ```
+Keep the existing user website URL in that list too. Supabase only accepts `emailRedirectTo` and reset redirect URLs that are on its allow list.
 
-   The starter kit should now be running on [localhost:3000](http://localhost:3000/).
+If the signup email template has a custom confirmation link hardcoded to `{{ .SiteURL }}`, update it to use `{{ .RedirectTo }}` so the developer site can receive the confirmation callback too.
 
-6. This template comes with the default shadcn/ui style initialized. If you instead want other ui.shadcn styles, delete `components.json` and [re-install shadcn/ui](https://ui.shadcn.com/docs/installation/next)
+The SQL uses the trusted Supabase `app_metadata` role. After a reviewer has signed up with the existing Supabase Auth project, grant their account access by running this in the SQL Editor (replace the email):
 
-> Check out [the docs for Local Development](https://supabase.com/docs/guides/getting-started/local-development) to also run Supabase locally.
+```sql
+UPDATE auth.users
+SET raw_app_meta_data = coalesce(raw_app_meta_data, '{}'::jsonb) || '{"role":"developer"}'::jsonb
+WHERE email = 'reviewer@example.com';
+```
 
-## Feedback and issues
+Have that reviewer sign out and sign back in so their session receives the updated role. To remove reviewer access, run:
 
-Please file feedback and issues over on the [Supabase GitHub org](https://github.com/supabase/supabase/issues/new/choose).
+```sql
+UPDATE auth.users
+SET raw_app_meta_data = coalesce(raw_app_meta_data, '{}'::jsonb) - 'role'
+WHERE email = 'reviewer@example.com';
+```
 
-## More Supabase examples
+Only grant the role to developer accounts: the app uses the same Auth users as the signer website, but signers do not get review access by default. Sign out and back in after changing the role; existing access tokens can keep their old role claim until they expire or refresh.
 
-- [Next.js Subscription Payments Starter](https://github.com/vercel/nextjs-subscription-payments)
-- [Cookie-based Auth and the Next.js 13 App Router (free course)](https://youtube.com/playlist?list=PL5S4mPUpp4OtMhpnp93EFSo42iQ40XjbF)
-- [Supabase Auth and the Next.js App Router](https://github.com/supabase/supabase/tree/master/examples/auth/nextjs)
+## Review behavior
+
+- Signed-out visitors see sign-in and account creation links. Authenticated accounts without the developer role see an access-required page.
+- The queue count includes rows where `approved IS NULL`; `false` means disapproved and is not counted.
+- “Get next unapproved video” loads the oldest pending row, streams its video through a signed URL, and downloads the timestamped landmark JSON through the signed-in Supabase client.
+- Video links expire after one hour. A link that was already created remains usable until that hour ends, even if the reviewer role is removed in the meantime.
+- The video overlay follows playback and seeking. Pose is orange, left hand is green, and right hand is magenta, matching the optimized colors in the prototype Streamlit app.
+- Approve writes `approved = true`; disapprove writes `approved = false`. A compare-and-set filter avoids overwriting a row already handled by another reviewer.
+
+## Run locally
+
+```bash
+npm install
+npm run dev
+```

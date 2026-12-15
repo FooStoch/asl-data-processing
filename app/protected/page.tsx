@@ -1,43 +1,29 @@
 import { redirect } from "next/navigation";
-
 import { createClient } from "@/lib/supabase/server";
-import { InfoIcon } from "lucide-react";
-import { FetchDataSteps } from "@/components/tutorial/fetch-data-steps";
-import { Suspense } from "react";
+import { ReviewDashboard } from "@/components/review-dashboard";
 
-async function UserDetails() {
-  const supabase = await createClient();
-  const { data, error } = await supabase.auth.getClaims();
-
-  if (error || !data?.claims) {
-    redirect("/auth/login");
-  }
-
-  return JSON.stringify(data.claims, null, 2);
-}
-
-export default function ProtectedPage() {
+function ReviewerAccessRequired() {
   return (
-    <div className="flex-1 w-full flex flex-col gap-12">
-      <div className="w-full">
-        <div className="bg-accent text-sm p-3 px-5 rounded-md text-foreground flex gap-3 items-center">
-          <InfoIcon size="16" strokeWidth={2} />
-          This is a protected page that you can only see as an authenticated
-          user
-        </div>
+    <div className="mx-auto max-w-2xl rounded-2xl border border-amber-200 bg-white p-7 shadow-sm sm:p-9">
+      <div className="grid size-12 place-items-center rounded-xl bg-amber-50 text-amber-700" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" className="size-6" stroke="currentColor" strokeWidth="1.8"><path d="M12 8v4m0 4h.01M10.3 3.9 2.9 17a2 2 0 0 0 1.8 3h14.6a2 2 0 0 0 1.8-3l-7.4-13.1a2 2 0 0 0-3.4 0Z" strokeLinecap="round" strokeLinejoin="round" /></svg>
       </div>
-      <div className="flex flex-col gap-2 items-start">
-        <h2 className="font-bold text-2xl mb-4">Your user details</h2>
-        <pre className="text-xs font-mono p-3 rounded border max-h-32 overflow-auto">
-          <Suspense>
-            <UserDetails />
-          </Suspense>
-        </pre>
-      </div>
-      <div>
-        <h2 className="font-bold text-2xl mb-4">Next steps</h2>
-        <FetchDataSteps />
-      </div>
+      <h1 className="mt-5 text-2xl font-semibold tracking-tight text-slate-950">Reviewer access required</h1>
+      <p className="mt-3 text-sm leading-6 text-slate-600">This account is signed in, but it has not been assigned the developer reviewer role. Ask the Supabase project owner to grant reviewer access, then sign out and back in.</p>
     </div>
   );
+}
+
+export default async function ProtectedPage() {
+  const supabase = await createClient();
+  const { data, error } = await supabase.auth.getClaims();
+  if (error || !data?.claims) redirect("/auth/login");
+
+  const appMetadata = data.claims.app_metadata;
+  const role = appMetadata && typeof appMetadata === "object" && "role" in appMetadata
+    ? appMetadata.role
+    : null;
+
+  if (role !== "developer") return <ReviewerAccessRequired />;
+  return <ReviewDashboard />;
 }

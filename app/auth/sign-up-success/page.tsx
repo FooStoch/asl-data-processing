@@ -21,7 +21,9 @@ export default function Page() {
             <CardContent>
               <p className="text-sm text-muted-foreground">
                 You&apos;ve successfully signed up. Please check your email to
-                confirm your account before signing in.
+                confirm your account before signing in. The Supabase project
+                owner must also grant your account reviewer access before you
+                can open the review queue.
               </p>
             </CardContent>
           </Card>
